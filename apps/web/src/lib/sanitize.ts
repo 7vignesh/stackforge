@@ -34,14 +34,24 @@ export function sanitizeEventData(data: Record<string, unknown>): Record<string,
   const sanitized: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(data)) {
-    if (typeof value === "string") {
-      sanitized[key] = sanitizeStreamContent(value);
-    } else if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-      sanitized[key] = sanitizeEventData(value as Record<string, unknown>);
-    } else {
-      sanitized[key] = value;
-    }
+    sanitized[key] = sanitizeValue(value);
   }
 
   return sanitized;
+}
+
+function sanitizeValue(value: unknown): unknown {
+  if (typeof value === "string") {
+    return sanitizeStreamContent(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(sanitizeValue);
+  }
+
+  if (value !== null && typeof value === "object") {
+    return sanitizeEventData(value as Record<string, unknown>);
+  }
+
+  return value;
 }
