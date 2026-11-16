@@ -72,7 +72,20 @@ function evictOldestIfAtCapacity(): void {
     return;
   }
 
-  // Find the oldest completed/failed job to evict
+  // At capacity: evict enough jobs to make room for the incoming one so the
+  // store stays at or below MAX_JOBS after insertion.
+  while (store.size >= MAX_JOBS) {
+    if (!evictOneOldest()) {
+      return;
+    }
+  }
+}
+
+/**
+ * Evict a single job, preferring the oldest completed/failed job and falling
+ * back to the oldest job of any status. Returns false when the store is empty.
+ */
+function evictOneOldest(): boolean {
   let oldestId: string | undefined;
   let oldestTime = Infinity;
 
@@ -90,7 +103,7 @@ function evictOldestIfAtCapacity(): void {
 
   if (oldestId !== undefined) {
     store.delete(oldestId);
-    return;
+    return true;
   }
 
   // If all jobs are still running/queued, evict the oldest regardless
@@ -107,7 +120,10 @@ function evictOldestIfAtCapacity(): void {
 
   if (fallbackId !== undefined) {
     store.delete(fallbackId);
+    return true;
   }
+
+  return false;
 }
 
 export type JobTokenUsage = {
