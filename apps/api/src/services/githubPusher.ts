@@ -49,6 +49,8 @@ function validateRepoName(name: string): void {
 function isPathSafe(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, "/");
   if (normalized.startsWith("/") || normalized.startsWith("..")) return false;
+  // Reject Windows drive-letter absolute paths (e.g. "C:/foo").
+  if (/^[a-zA-Z]:/.test(normalized)) return false;
   if (normalized.includes("/../") || normalized.endsWith("/..")) return false;
   if (normalized.includes("\0")) return false;
   return true;
