@@ -1,103 +1,85 @@
 # StackForge 🏗️
 
-**StackForge** is an AI agent orchestration system designed for full-stack scaffolding. 
-Users enter a product idea in plain English, and the system coordinates multiple specialized subagents to generate a structured, full-stack project blueprint (and eventually real code).
+**StackForge** turns a plain-English product idea into a structured full-stack project blueprint: stack, folder layout, data model, API routes, frontend pages, infra plan, review notes, and optional generated source files. Specialized LLM stages each produce one part, and the web dashboard streams their progress live over Server-Sent Events.
 
-Currently, this repository contains the **Core Backend & Orchestration Layer** (v1), which features a clean provider abstraction, strict Zod validation, and real-time Server-Sent Events (SSE) streaming for agent progress.
-
-The backend runs on **real OpenRouter provider calls** with per-agent token optimization (input compression, output caps, and budget guardrails).
+- Web app: https://stackforge-web.vercel.app (it runs in demo mode when no API is configured)
+- Architecture: see [ARCHITECTURE.md](./ARCHITECTURE.md)
 
 ---
 
-## 🚀 Tech Stack & Tools Needed
+## Architecture at a glance
 
-Before you begin, ensure you have the following installed on your machine:
-
-- **[Bun](https://bun.sh/)** (v1.3+): JavaScript runtime, package manager, and test runner.
-- **[Turborepo](https://turbo.build/)**: High-performance build system for TypeScript monorepos.
-- **Node.js** (v22+): For broad compatibility, though Bun executes the backend.
-- **Git**: For version control.
-
-**Monorepo Details:**
-- **Language**: TypeScript (Strict Mode)
-- **Backend Framework**: Express
-- **Realtime**: Server-Sent Events (SSE)
-- **Validation & Modeling**: Zod 
-
----
-
-## 🛠️ Installation & Setup
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/7vignesh/stackforge.git
-   cd stackforge
-   ```
-
-2. **Install dependencies:**
-   Bun handles all workspace linking seamlessly:
-   ```bash
-   bun install
-   ```
-   *(This will also set up Husky pre-commit hooks automatically).*
-
-3. **Start the API Server (Development Mode):**
-   ```bash
-   cd apps/api
-   bun run dev
-   ```
-   *The server will start on http://localhost:3001.*
-
-4. **Run the Interactive Demo:**
-   To see the AI orchestration pipeline stream its results in real-time, open a **second terminal** and run:
-   ```bash
-   bun run scripts/demo.ts
-   ```
-   *You can also pass a custom prompt:*
-   ```bash
-   bun run scripts/demo.ts --prompt "Build a CRM for real estate agents with PostgreSQL"
-   ```
-
----
-
-## 🧪 Testing
-
-The repository uses Bun's incredibly fast, built-in native test runner (`bun:test`).
-
-**Run the API Integration Tests:**
-```bash
-cd apps/api
-bun test
+```text
+apps/web  ──/api──▶  apps/api ──▶ packages/agents ──▶ LLMProvider (OpenRouter | NVIDIA | mock)
+ (Vite/React)        (Express,     runOrchestrator
+                      job store,    └ WorkflowEngine (ordering, state)
+                      SSE)            └ AgentStepExecutor (one stage)
+                                   packages/shared: zod schemas + types used everywhere
 ```
 
-**Run Tests Across the Entire Monorepo:**
+- **Pipeline:** `planner` → `schema` → `api` → `frontend` → `devops` → `reviewer` → `codegen`. Feature-add prompts run the first five stages, and setting `enableCodeGeneration: false` drops `codegen`.
+- **`AgentStepExecutor`:** the interface for running one stage. The default `ProviderStepExecutor` calls the LLM. Tests can pass their own executor to `runOrchestrator`.
+- **Job store:** jobs live in memory with a TTL (200 jobs max, evicted 1 hour after finishing). Each job records `currentStage` and, when a stage fails, a structured `failure` (`stage`, `stepId`, `message`). Jobs do not survive a restart.
+
+---
+
+## Requirements
+
+- [Bun](https://bun.sh/) 1.3+ (runtime, package manager, test runner)
+- Git
+
+The stack is TypeScript (strict mode), Express, React + Vite, Zod, and Turborepo.
+
+---
+
+## Setup
+
 ```bash
-bun run test
+git clone https://github.com/7vignesh/stackforge.git
+cd stackforge
+bun install
+cp apps/api/.env.example apps/api/.env   # optional: add OpenRouter keys
 ```
-*Turborepo will execute the `"test"` script in every package and cache the results.*
 
-### Pre-commit Hooks (Husky)
-To ensure the repository remains stable, a git pre-commit hook is fully configured. 
-Whenever you run `git commit`, the system automatically runs:
-- `turbo run typecheck`: Type-checks all packages without emitting files (`tsc --noEmit`).
-- `turbo run test`: Runs the test suites.
+With no API keys set, the API uses the deterministic mock provider (`STACKFORGE_PROVIDER=auto`).
 
-If any of these fail, the commit is aborted.
+## Run locally
 
+```bash
+bun run api:dev                      # API on http://localhost:3001
+cd apps/web && bun run dev           # web on http://localhost:5173 (proxies /api to :3001)
+bun run dev                          # or start every package's dev task through Turbo
+```
 
+To stream a run in the terminal, start the API and then run:
 
-### Monorepo Structure & Ownership
+```bash
+bun run scripts/demo.ts
+bun run scripts/demo.ts --prompt "Build a CRM for real estate agents with PostgreSQL"
+```
+
+## Test, typecheck, build
+
+```bash
+bun run typecheck   # tsc --noEmit in every package
+bun run test        # bun test in apps/api and packages/agents
+bun run build       # tsc for packages and api, vite build for web
+```
+
+CI (`.github/workflows/ci.yml`) runs these three commands on every push to `main` and on every pull request. No API keys are needed for any of them.
+
+## Repository layout
 
 ```text
 apps/
-  api/          # Primary Backend (Express + Orchestrator bridge)
-  web/          # Frontend Web App (React/Next.js stub) 
-
+  api/          Express API: generate, jobs, SSE stream, download, GitHub push, add-feature
+  web/          Vite + React dashboard (deployed to Vercel)
 packages/
-   agents/       # Core Orchestration, 6 Subagents, OpenRouter provider, token optimizer
-  shared/       # Zod Schemas, Constant Enums, and TS Contract Types
-  ui/           # Reusable UI primitives stub
-  config/       # ESLint/TSConfig stubs
+  agents/       Pipeline, WorkflowEngine, AgentStepExecutor, providers, cache, skills
+  shared/       Zod schemas and types (requests, jobs, SSE events, blueprint)
+  ui/           Shared React UI primitives
+scripts/
+  demo.ts       Terminal SSE demo client
 ```
 
 ---
@@ -108,7 +90,7 @@ Set these variables in `apps/api/.env`:
 
 ```bash
 STACKFORGE_PROVIDER=openrouter
-OPENROUTER_API_KEY=your_key_here
+OPENROUTER_API_KEY=your_key_here   # or OPENROUTER_API_KEY_1/_2/_3 for key rotation
 OPENROUTER_ENDPOINT=https://openrouter.ai/api/v1/chat/completions
 OPENROUTER_APP_NAME=stackforge-api
 OPENROUTER_APP_URL=http://localhost:3001
@@ -142,3 +124,10 @@ Per-agent tuning lives in `packages/agents/src/config/agent.configs.ts`.
 4. Lower `maxOutputTokens` for agents with consistently low `outputTokens`.
 5. Raise `minOutputTokens` only if quality drops from over-compression.
 6. Adjust `tokenBudget` to set overall cost/quality tradeoff for the entire orchestration.
+
+---
+
+## Roadmap
+
+- **v1 (this release):** a 7-stage blueprint pipeline, the `AgentStepExecutor` boundary, step-level failure reporting, and an in-memory job store.
+- **Phase 2:** the loop engine (`packages/loop-core` and `apps/mcp` on the `feat/loop-engine` branch) is intentionally kept out of v1. It will be extracted into its own repository. `main` has no dependency on it.
