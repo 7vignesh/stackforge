@@ -33,6 +33,8 @@ export type { WorkflowEngineOptions, WorkflowRunMeta } from "./workflow/engine.j
 export { ProviderStepExecutor } from "./workflow/provider-step-executor.js";
 export type { ProviderStepExecutorOptions } from "./workflow/provider-step-executor.js";
 export { StepExecutionError } from "./workflow/step-executor.js";
+export { MockStepExecutor } from "./workflow/mock-step-executor.js";
+export type { MockStepExecutorOptions } from "./workflow/mock-step-executor.js";
 export type {
 	AgentStepExecutor,
 	StepExecutionRequest,
