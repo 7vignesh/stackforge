@@ -11,36 +11,36 @@ const TechStackSchema = z.object({
 });
 
 const FolderNodeSchema = z.object({
-  path: z.string(),
+  path: z.string().min(1),
   type: z.enum(["file", "dir"]),
   description: z.string().optional(),
 });
 
 const EntityFieldSchema = z.object({
-  name: z.string(),
-  type: z.string(),
+  name: z.string().min(1),
+  type: z.string().min(1),
   nullable: z.boolean(),
   unique: z.boolean().optional(),
   foreignKey: z.string().optional(),
 });
 
 const EntitySchema = z.object({
-  name: z.string(),
-  tableName: z.string(),
+  name: z.string().min(1),
+  tableName: z.string().min(1),
   fields: z.array(EntityFieldSchema),
   indexes: z.array(z.string()).optional(),
 });
 
 const RelationshipSchema = z.object({
-  from: z.string(),
-  to: z.string(),
+  from: z.string().min(1),
+  to: z.string().min(1),
   type: z.enum(["one-to-one", "one-to-many", "many-to-many"]),
   description: z.string(),
 });
 
 const ApiRouteSchema = z.object({
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
-  path: z.string(),
+  path: z.string().min(1),
   description: z.string(),
   auth: z.boolean(),
   requestBody: z.string().optional(),
@@ -48,8 +48,8 @@ const ApiRouteSchema = z.object({
 });
 
 const FrontendPageSchema = z.object({
-  route: z.string(),
-  name: z.string(),
+  route: z.string().min(1),
+  name: z.string().min(1),
   components: z.array(z.string()),
   auth: z.boolean(),
   description: z.string(),
@@ -63,13 +63,13 @@ const InfraPlanSchema = z.object({
 });
 
 const GeneratedFileSchema = z.object({
-  path: z.string(),
+  path: z.string().min(1),
   generator: z.string(),
   description: z.string(),
 });
 
 const GeneratedSourceFileSchema = z.object({
-  path: z.string(),
+  path: z.string().min(1),
   content: z.string(),
   language: z.string().optional(),
 });
@@ -81,7 +81,7 @@ const ReviewerNoteSchema = z.object({
 });
 
 export const BlueprintSchema = z.object({
-  projectName: z.string(),
+  projectName: z.string().min(1),
   generatedAt: z.string().datetime(),
   stack: TechStackSchema,
   folderStructure: z.array(FolderNodeSchema),

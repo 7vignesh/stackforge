@@ -21,8 +21,8 @@ export type {
 } from "./schemas/generate.schema.js";
 
 // job schemas
-export { AgentNameSchema, JobStatusSchema, JobSchema } from "./schemas/job.schema.js";
-export type { Job } from "./schemas/job.schema.js";
+export { AgentNameSchema, JobStatusSchema, JobSchema, StepFailureSchema } from "./schemas/job.schema.js";
+export type { Job, StepFailure } from "./schemas/job.schema.js";
 
 // sse schemas
 export {

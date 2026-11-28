@@ -19,6 +19,8 @@ export function listJobsController(_req: Request, res: Response): void {
     completedAt: job.completedAt,
     agentsCompleted: job.agentsCompleted,
     error: job.error,
+    currentStage: job.currentStage,
+    failure: job.failure,
     tokenUsage: summarizeJobTokenUsage(job),
   }));
 
@@ -47,6 +49,8 @@ export function getJobController(req: Request, res: Response, next: NextFunction
     completedAt: job.completedAt,
     agentsCompleted: job.agentsCompleted,
     error: job.error,
+    currentStage: job.currentStage,
+    failure: job.failure,
     blueprint: job.blueprint,
     tokenUsage: summarizeJobTokenUsage(job),
   });

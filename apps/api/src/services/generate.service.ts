@@ -9,6 +9,7 @@ import {
   runOrchestrator,
   AGENT_CONFIGS,
   selectWorkflow,
+  StepExecutionError,
   type LLMProvider,
 } from "@stackforge/agents";
 import {
@@ -300,6 +301,7 @@ function buildEmitter(
 
     if (event.type === "agent_started") {
       const startedAgent = event.agent as AgentName;
+      updateJob(jobId, { currentStage: startedAgent });
       const provider = event.agent === "codegen"
         ? (codegenProviderName ?? baseProviderName)
         : baseProviderName;
@@ -366,7 +368,7 @@ async function startOrchestration(
     });
 
     const now = new Date().toISOString();
-    updateJob(jobId, { status: JOB_STATUS.COMPLETED, blueprint, completedAt: now });
+    updateJob(jobId, { status: JOB_STATUS.COMPLETED, blueprint, completedAt: now, currentStage: undefined });
 
     emit({
       type: "job_completed",
@@ -376,14 +378,22 @@ async function startOrchestration(
     });
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
+    const failure = err instanceof StepExecutionError
+      ? { stage: err.stage, stepId: err.stepId, message: err.message }
+      : undefined;
     const now = new Date().toISOString();
-    updateJob(jobId, { status: JOB_STATUS.FAILED, error, completedAt: now });
+    updateJob(jobId, {
+      status: JOB_STATUS.FAILED,
+      error,
+      completedAt: now,
+      ...(failure !== undefined ? { failure } : {}),
+    });
 
     emit({
       type: "job_failed",
       jobId,
       timestamp: now,
-      payload: { error },
+      payload: { error, ...(failure !== undefined ? { failure } : {}) },
     });
   } finally {
     closeJobClients(jobId);

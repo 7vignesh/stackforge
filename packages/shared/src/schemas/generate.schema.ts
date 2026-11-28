@@ -15,8 +15,8 @@ export const GenerateExecutionSchema = z.object({
 });
 
 export const GenerateRequestSchema = z.object({
-  prompt: z.string().min(10).max(2000),
-  projectName: z.string().min(1).max(100).optional(),
+  prompt: z.string().trim().min(10).max(2000),
+  projectName: z.string().trim().min(1).max(100).optional(),
   execution: GenerateExecutionSchema.optional(),
 });
 
