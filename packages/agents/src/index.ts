@@ -30,6 +30,13 @@ export type {
 	WorkflowEmit,
 } from "./workflow/types.js";
 export type { WorkflowEngineOptions, WorkflowRunMeta } from "./workflow/engine.js";
+export { ProviderStepExecutor } from "./workflow/provider-step-executor.js";
+export type { ProviderStepExecutorOptions } from "./workflow/provider-step-executor.js";
+export type {
+	AgentStepExecutor,
+	StepExecutionRequest,
+	StepExecutionResult,
+} from "./workflow/step-executor.js";
 
 // base
 export type { AgentRunResult, AgentRuntimeControls } from "./agents/base.agent.js";
