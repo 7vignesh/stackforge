@@ -28,6 +28,15 @@ describe("StackForge API Integration", () => {
     expect(json.error).toBe("Validation failed");
   });
 
+  it("should reject a whitespace-padded prompt that is too short after trimming", async () => {
+    const res = await fetch(`${baseUrl}/api/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: "   tiny      " }),
+    });
+    expect(res.status).toBe(422);
+  });
+
   it("should return runtime provider status", async () => {
     const res = await fetch(`${baseUrl}/api/runtime`);
     expect([200, 503]).toContain(res.status);

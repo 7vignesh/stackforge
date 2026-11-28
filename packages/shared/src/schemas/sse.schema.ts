@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AgentNameSchema } from "./job.schema.js";
+import { AgentNameSchema, StepFailureSchema } from "./job.schema.js";
 
 const SSEBaseSchema = z.object({
   jobId: z.string().uuid(),
@@ -73,6 +73,8 @@ export const JobFailedEventSchema = SSEBaseSchema.extend({
   type: z.literal("job_failed"),
   payload: z.object({
     error: z.string(),
+    /** Absent when the failure happened outside a stage (e.g. budget checks). */
+    failure: StepFailureSchema.optional(),
   }),
 });
 

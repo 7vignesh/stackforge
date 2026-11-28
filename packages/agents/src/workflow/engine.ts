@@ -1,6 +1,6 @@
 import type { AgentName } from "@stackforge/shared";
 import { ProviderStepExecutor, type ProviderStepExecutorOptions } from "./provider-step-executor.js";
-import type { AgentStepExecutor } from "./step-executor.js";
+import { StepExecutionError, type AgentStepExecutor } from "./step-executor.js";
 import type { WorkflowDefinition, WorkflowEmit, WorkflowState } from "./types.js";
 
 export type WorkflowRunMeta = {
@@ -38,14 +38,19 @@ export class WorkflowEngine {
     let totalTokensUsed = 0;
 
     for (const step of workflow.steps) {
-      const stepResult = await this.executor.execute({
-        jobId: this.options.jobId,
-        goal: this.options.userGoal,
-        workflow,
-        step,
-        state,
-        emit: this.options.emit,
-      });
+      let stepResult;
+      try {
+        stepResult = await this.executor.execute({
+          jobId: this.options.jobId,
+          goal: this.options.userGoal,
+          workflow,
+          step,
+          state,
+          emit: this.options.emit,
+        });
+      } catch (error) {
+        throw new StepExecutionError(step, error);
+      }
       state[step.stateKey] = stepResult.compressedOutput;
       rawOutputsByStateKey[step.stateKey] = stepResult.rawOutput;
 

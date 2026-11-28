@@ -4,6 +4,7 @@ import type {
   SSEEvent,
   AgentName,
   AgentCompletedEvent,
+  StepFailure,
 } from "@stackforge/shared";
 import { JOB_STATUS } from "@stackforge/shared";
 
@@ -17,6 +18,10 @@ export type StoredJob = {
   completedAt?: string;
   error?: string;
   agentsCompleted: AgentName[];
+  /** Stage currently running, or the stage that failed. Cleared on completion. */
+  currentStage?: AgentName | undefined;
+  /** Set when a pipeline stage caused the failure. */
+  failure?: StepFailure;
   blueprint?: Blueprint;
   events: SSEEvent[];
 };

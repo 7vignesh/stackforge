@@ -13,6 +13,7 @@ import type {
   SSEEvent,
   TechStack,
 } from "@stackforge/shared";
+import { BlueprintSchema } from "@stackforge/shared";
 import type { AgentCache } from "../cache/agent.cache.js";
 import type { LLMProvider } from "../provider/provider.interface.js";
 import { AGENT_CONFIGS } from "../config/agent.configs.js";
@@ -634,10 +635,21 @@ export async function runOrchestrator(options: OrchestratorOptions): Promise<Blu
     );
   }
 
-  return assembleBlueprintFromWorkflow(
+  const blueprint = assembleBlueprintFromWorkflow(
     projectName,
     resolvedExecution,
     finalState,
     workflowMeta?.rawOutputsByStateKey ?? {},
   );
+
+  const validated = BlueprintSchema.safeParse(blueprint);
+  if (!validated.success) {
+    const issues = validated.error.issues
+      .slice(0, 5)
+      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Assembled blueprint failed validation: ${issues}`);
+  }
+
+  return validated.data;
 }
