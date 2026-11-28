@@ -27,6 +27,7 @@ import {
 } from "../provider/mock.data.js";
 import { SkillRegistry } from "../skills/registry.js";
 import { WorkflowEngine } from "../workflow/engine.js";
+import type { AgentStepExecutor } from "../workflow/step-executor.js";
 import { selectWorkflow } from "../workflow/router.js";
 import type { WorkflowDefinition, WorkflowState } from "../workflow/types.js";
 
@@ -38,6 +39,8 @@ export type OrchestratorOptions = {
   emit: (event: SSEEvent) => void;
   provider: LLMProvider;
   cache: AgentCache;
+  /** Overrides the default provider-backed step execution (mock/replay testing). */
+  executor?: AgentStepExecutor;
 };
 
 type ResolvedExecution = {
@@ -588,7 +591,7 @@ async function getSkillRegistry(): Promise<SkillRegistry> {
 }
 
 export async function runOrchestrator(options: OrchestratorOptions): Promise<Blueprint> {
-  const { jobId, prompt, projectName, execution, emit, provider, cache } = options;
+  const { jobId, prompt, projectName, execution, emit, provider, cache, executor } = options;
   const resolvedExecution = resolveExecution(execution);
   const skillRegistry = await getSkillRegistry();
 
@@ -598,10 +601,8 @@ export async function runOrchestrator(options: OrchestratorOptions): Promise<Blu
   const workflowEngine = new WorkflowEngine({
     jobId,
     userGoal: prompt,
-    provider,
-    cache,
     emit,
-    skillRegistry,
+    ...(executor !== undefined ? { executor } : { provider, cache, skillRegistry }),
   });
 
   const finalState = await workflowEngine.run(selectedWorkflow, {
