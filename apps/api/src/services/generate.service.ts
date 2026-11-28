@@ -11,6 +11,7 @@ import {
   selectWorkflow,
   StepExecutionError,
   type LLMProvider,
+  type AgentStepExecutor,
 } from "@stackforge/agents";
 import {
   createJob,
@@ -40,6 +41,8 @@ export type RuntimeStatus = {
 
 export type GenerateProjectOptions = {
   execution?: GenerateExecution;
+  /** Replaces provider-backed stage execution (offline tests). */
+  executor?: AgentStepExecutor;
 };
 
 class AgentRoutingProvider implements LLMProvider {
@@ -350,6 +353,7 @@ async function startOrchestration(
   baseProviderName: string,
   codegenProviderName: string | undefined,
   execution?: GenerateExecution,
+  executor?: AgentStepExecutor,
 ): Promise<void> {
   const emit = buildEmitter(jobId, expectedAgentsTotal, baseProviderName, codegenProviderName);
   const jobStart = Date.now();
@@ -365,6 +369,7 @@ async function startOrchestration(
       emit,
       provider: getOrchestrationProvider(execution),
       cache,
+      ...(executor !== undefined ? { executor } : {}),
     });
 
     const now = new Date().toISOString();
@@ -431,6 +436,7 @@ export function generateProject(
     baseProviderName,
     codegenProviderName,
     options?.execution,
+    options?.executor,
   );
 
   return job;
